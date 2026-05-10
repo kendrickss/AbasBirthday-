@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ABAS BIRTHDAY.</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Poppins:wght@300;600&display=swap');
+        :root { --neon: #00f2ff; --pink: #ff007a; --bg: #050505; }
+        
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+
+        body { 
+            margin: 0; background: var(--bg); color: white; 
+            font-family: 'Poppins', sans-serif; overflow: hidden; height: 100vh; 
+            display: flex; justify-content: center; align-items: center;
+        }
+        
+        #app { 
+            width: 100vw; max-width: 500px; height: 100vh; 
+            background: #000; position: relative; border: 2px solid #222; 
+        }
+
+        /* PERBAIKAN UTAMA: Layar tidak aktif benar-benar hilang dari DOM */
+        .screen { display: none; width: 100%; height: 100%; padding: 20px; flex-direction: column; align-items: center; justify-content: center; }
+        .active { display: flex !important; }
+
+        .timer-bar { width: 100%; height: 10px; background: #222; border-radius: 5px; overflow: hidden; margin-bottom: 10px; }
+        .bar-fill { width: 100%; height: 100%; background: var(--pink); transition: width 0.1s linear; }
+
+        h1 { font-family: 'Orbitron'; color: var(--neon); text-shadow: 0 0 10px var(--neon); font-size: 1.2rem; text-align: center; margin: 10px 0; }
+        
+        .btn { 
+            background: var(--neon); border: none; padding: 15px 25px; 
+            color: black; border-radius: 10px; font-family: 'Orbitron'; 
+            font-weight: bold; cursor: pointer; text-align: center;
+            box-shadow: 0 4px 0 #008a91;
+            active { transform: translateY(2px); box-shadow: none; }
+        }
+
+        .memory-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+        .card { height: 70px; background: var(--neon); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: transparent; }
+        .card.flipped { color: black !important; background: white !important; }
+
+        .game-zone { width: 100%; height: 350px; background: #111; border: 2px solid #333; position: relative; overflow: hidden; touch-action: none; }
+        .catcher { position: absolute; bottom: 5px; font-size: 45px; transform: translateX(-50%); pointer-events: none; }
+
+        #photo-frame { position: relative; width: 160px; height: 200px; border: 3px solid white; margin-bottom: 10px; }
+        #photo-frame img { width: 100%; height: 100%; object-fit: cover; }
+        .long-text-area { width: 100%; max-height: 100px; overflow-y: auto; background: rgba(255,255,255,0.1); padding: 10px; border-radius: 10px; font-size: 0.8rem; border: 1px solid var(--neon); }
+        .kiss-btn-round { width: 70px; height: 70px; background: var(--pink); border: 3px solid white; border-radius: 50%; font-size: 30px; display: flex; align-items: center; justify-content: center; cursor: pointer; margin-top: 10px; }
+        .kissmark { position: absolute; font-size: 30px; pointer-events: none; z-index: 100; }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <div id="scr-0" class="screen active">
+        <h1>ABAS BORNDAY</h1>
+        <p>Selamat ngerjain questnya sayang, Semamgat.</p>
+        <button class="btn" onclick="startLvl1()">START GAME</button>
+    </div>
+
+    <div id="scr-1" class="screen">
+        <div class="timer-bar"><div id="bar-1" class="bar-fill"></div></div>
+        <h1>LEVEL 1: Mamam duyu</h1>
+        <canvas id="rpg-canvas" width="300" height="200"></canvas>
+        <div style="display:grid; grid-template-columns: repeat(3, 60px); gap:10px; margin-top:10px;">
+            <div></div><button class="btn" onclick="moveRPG(0,-40)">▲</button><div></div>
+            <button class="btn" onclick="moveRPG(-40,0)">◀</button><button class="btn" onclick="moveRPG(0,40)">▼</button><button class="btn" onclick="moveRPG(40,0)">▶</button>
+        </div>
+    </div>
+
+    <div id="scr-2" class="screen">
+        <div class="timer-bar"><div id="bar-2" class="bar-fill"></div></div>
+        <h1>LEVEL 2: Uji ingatan dulu sayang</h1>
+        <div id="memory-box" class="memory-grid"></div>
+    </div>
+
+    <div id="scr-3" class="screen">
+        <h1>LEVEL 3: Jawab yang bener euy</h1>
+        <div id="q-box" style="width:100%; display: flex; flex-direction: column; gap: 10px;"></div>
+    </div>
+
+    <div id="scr-4" class="screen">
+        <div class="timer-bar"><div id="bar-4" class="bar-fill"></div></div>
+        <h1>LEVEL 4: Tangkep cinta gua </h1>
+        <div class="game-zone" id="zone-4">
+            <div id="p-4" class="catcher">🦉</div>
+        </div>
+        <h2 id="sc-4">0 / 10</h2>
+    </div>
+
+    <div id="scr-5" class="screen">
+        <h1>LEVEL 5: Nginget lagi :d</h1>
+        <p style="font-size:0.7rem; margin-bottom:5px;">Hafal Warna warnian</p>
+        <div id="simon-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:10px; width:220px;"></div>
+        <button id="s-btn" class="btn" style="margin-top:20px;" onclick="startSimon()">MULAI</button>
+    </div>
+
+    <div id="scr-final" class="screen">
+        <h1 style="color:var(--pink);">HAPPY BORNDAY ABAS.</h1>
+        <div id="photo-frame">
+            <img src="https://i.ibb.co.com/1kBcnQf/9a393090e8395e640586351f095f6acc.jpg" alt="Abas">
+        </div>
+        <div class="long-text-area">
+            <b>Pesan:</b><br>
+            "Happy birthday sayang, You have passed this obstacle well and you have passed your whole life well that's why you got here. I love u. Keep up the spirit and be an Cute Abas Always. N also abas yang ciumannya nagih, lmao"
+        </div>
+        <div id="k-count" style="margin-top:5px; font-size:0.8rem;">Kisses: a lot!</div>
+        <div class="kiss-btn-round" onclick="tapKiss()">💋</div>
+    </div>
+</div>
+
+<script>
+    let gT;
+    function show(n){ 
+        // Menghilangkan semua screen dan menghapus class active
+        const screens = document.querySelectorAll('.screen');
+        screens.forEach(s => s.classList.remove('active'));
+        
+        // Memunculkan screen yang dituju
+        const target = document.getElementById('scr-' + n);
+        if(target) target.classList.add('active');
+    }
+
+    function gameOver(msg) {
+        clearInterval(gT);
+        alert(msg);
+        location.reload();
+    }
+
+    // --- LVL 1 ---
+    let px=50, py=50, items=[], col=0;
+    function startLvl1(){
+        show(1); items=[]; col=0; px=50; py=50;
+        for(let i=0; i<5; i++) items.push({x:Math.random()*240+20,y:Math.random()*150+20});
+        let t=50; 
+        gT=setInterval(()=>{ 
+            t--; 
+            let fill = document.getElementById('bar-1');
+            if(fill) fill.style.width=(t*2)+'%'; 
+            if(t<=0) gameOver("Waktunya habis sayang"); 
+        },100);
+        drawRPG();
+    }
+    function drawRPG(){
+        const canvas = document.getElementById('rpg-canvas');
+        if(!canvas) return;
+        const ctx=canvas.getContext('2d');
+        ctx.clearRect(0,0,300,200); ctx.font="24px Arial"; ctx.fillText("🦉",px,py); items.forEach(it=>ctx.fillText("🍌",it.x,it.y));
+        if(col<5) requestAnimationFrame(drawRPG);
+    }
+    function moveRPG(dx,dy){ 
+        px = Math.max(0, Math.min(270, px+dx)); py = Math.max(20, Math.min(180, py+dy)); 
+        items.forEach((it,i)=>{ if(Math.abs(px-it.x)<30 && Math.abs(py-it.y)<30){ items.splice(i,1); col++; } }); 
+        if(col>=5){ clearInterval(gT); startLvl2(); } 
+    }
+
+    // --- LVL 2 ---
+    function startLvl2(){
+        clearInterval(gT); show(2); 
+        let t=100; const box=document.getElementById('memory-box'); box.innerHTML='';
+        let ems=['🌚','🌚','🍌','🍌','🖤','🖤','🐶','🐶','🦉']; ems.sort(()=>Math.random()-0.5);
+        let sel=[], match=0;
+        ems.forEach(e=>{
+            const c=document.createElement('div'); c.className='card'; c.innerHTML=e;
+            c.onclick=()=>{
+                if(e==='🦉'){ c.classList.add('flipped'); match+=0.5; if(match>=4.5) { clearInterval(gT); startLvl3(); } return; }
+                if(sel.length<2 && !c.classList.contains('flipped')){
+                    c.classList.add('flipped'); sel.push(c);
+                    if(sel.length===2){
+                        if(sel[0].innerHTML===sel[1].innerHTML){ match++; sel=[]; if(match>=4) { clearInterval(gT); startLvl3(); } }
+                        else { setTimeout(()=>{ sel.forEach(x=>x.classList.remove('flipped')); sel=[]; }, 400); }
+                    }
+                }
+            };
+            box.appendChild(c);
+        });
+        gT=setInterval(()=>{ t--; document.getElementById('bar-2').style.width=t+'%'; if(t<=0) gameOver("Time out sayaang"); },100);
+    }
+
+    // --- LVL 3 ---
+    function startLvl3(){ 
+        clearInterval(gT); show(3); 
+        const q=document.getElementById('q-box'); 
+        q.innerHTML='<p style="text-align:center">Sayang Gua ga?</p>'; 
+        ['Gak','Dikit','Mungkin','Banget lah'].forEach((t,i)=>{ 
+            const b=document.createElement('button'); b.className='btn'; b.innerText=t; 
+            b.onclick=()=>{ if(i===3) startLvl4(); else alert("Yang bener dong."); }; q.appendChild(b); 
+        }); 
+    }
+
+    // --- LVL 4 (ULTRA HARD) ---
+    function startLvl4(){
+        clearInterval(gT); show(4); 
+        let score = 0; let t = 100; 
+        const zone = document.getElementById('zone-4'); 
+        const p = document.getElementById('p-4');
+        const scDisplay = document.getElementById('sc-4');
+        
+        const moveCatcher = (e) => {
+            let clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            let rect = zone.getBoundingClientRect();
+            let x = clientX - rect.left;
+            p.style.left = Math.max(20, Math.min(x, rect.width - 20)) + 'px';
+        };
+
+        zone.addEventListener('touchmove', (e) => { e.preventDefault(); moveCatcher(e); }, {passive: false});
+        zone.onmousemove = moveCatcher;
+
+        const spawn = setInterval(() => {
+            if(!document.getElementById('scr-4').classList.contains('active')) { clearInterval(spawn); return; }
+            const f = document.createElement('div');
+            const isHeart = Math.random() > 0.4;
+            f.style.cssText = `position:absolute; left:${Math.random()*90}%; top:-40px; font-size:30px; pointer-events:none;`;
+            f.innerText = isHeart ? '🖤' : '💣';
+            zone.appendChild(f);
+
+            let fall = setInterval(() => {
+                let top = parseInt(f.style.top) || -40;
+                f.style.top = (top + 12) + 'px';
+
+                let pRect = p.getBoundingClientRect();
+                let fRect = f.getBoundingClientRect();
+
+                if (fRect.bottom > pRect.top && fRect.left < pRect.right && fRect.right > pRect.left && fRect.top < pRect.bottom) {
+                    if(isHeart) score++; else score--;
+                    if(score < 0) score = 0;
+                    scDisplay.innerText = `${score} / 10`;
+                    clearInterval(fall); f.remove();
+                    if(score >= 10) { clearInterval(spawn); clearInterval(gT); initSimon(); }
+                }
+                if(top > 350) { clearInterval(fall); f.remove(); }
+            }, 20);
+        }, 400);
+
+        gT = setInterval(() => {
+            t--; document.getElementById('bar-4').style.width = t + '%';
+            if(t <= 0) { clearInterval(spawn); gameOver("Yah waktunya abis sayangku"); }
+        }, 100);
+    }
+
+    // --- LVL 5 (EXTREME SIMON) ---
+    let seq=[], uSeq=[], r=0;
+    function initSimon(){ 
+        show(5); const g=document.getElementById('simon-grid'); g.innerHTML=''; 
+        const colors = ['#f06', '#0cf', '#ff0', '#0f0'];
+        for(let i=0; i<4; i++){ 
+            const d=document.createElement('div'); d.id='s'+i; 
+            d.style.cssText=`height:100px; background:${colors[i]}; opacity:0.3; border-radius:15px; cursor:pointer;`; 
+            d.onclick=()=> { if(uSeq.length < seq.length) { flash(i); uSeq.push(i); checkS(); } }; 
+            g.appendChild(d); 
+        } 
+    }
+    function startSimon(){ document.getElementById('s-btn').style.display='none'; seq=[]; r=0; nextS(); }
+    function nextS(){ 
+        uSeq=[]; r++; seq.push(Math.floor(Math.random()*4)); 
+        let i=0; const int=setInterval(()=>{ flash(seq[i]); i++; if(i>=seq.length) clearInterval(int); }, 450); 
+    }
+    function flash(i){ 
+        const p = document.getElementById('s'+i); 
+        if(p) { p.style.opacity='1'; setTimeout(()=>p.style.opacity='0.3', 250); }
+    }
+    function checkS(){ 
+        if(uSeq[uSeq.length-1]!==seq[uSeq.length-1]) gameOver("Salah urutan sayang."); 
+        if(uSeq.length===seq.length){ 
+            if(r===8) { confetti(); setTimeout(()=>show('final'), 500); } 
+            else setTimeout(nextS, 800); 
+        } 
+    }
+
+    // --- FINAL ---
+    let kisses = 0;
+    function tapKiss() {
+        if(kisses >= 100) return;
+        kisses++; document.getElementById('k-count').innerText = `Kisses: ${kisses}/100`;
+        const k = document.createElement('div'); k.className = 'kissmark'; k.innerHTML = '💋';
+        const frame = document.getElementById('photo-frame');
+        if(kisses <= 30) { frame.appendChild(k); k.style.left=Math.random()*80+'%'; k.style.top=Math.random()*80+'%'; }
+        else { document.getElementById('app').appendChild(k); k.style.left=Math.random()*90+'%'; k.style.top=Math.random()*90+'%'; }
+        if(kisses === 100) { confetti(); document.querySelector('.kiss-btn-round').style.display='none'; }
+    }
+</script>
+</body>
+</html>
